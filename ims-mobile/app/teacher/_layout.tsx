@@ -1,9 +1,9 @@
 // app/teacher/_layout.tsx
 import React, { useEffect, useState } from 'react';
 import { Slot, useRouter } from 'expo-router';
-import * as SecureStore from 'expo-secure-store';
 import { View, ActivityIndicator } from 'react-native';
 import { useAuthStore } from '../../store/authStore';
+import { getItem } from '../../utils/storage';
 
 export default function TeacherLayout() {
   const router = useRouter();
@@ -11,28 +11,42 @@ export default function TeacherLayout() {
   const [loading, setLoading] = useState(true);
 
   useEffect(() => {
+    let isMounted = true;
+
     (async () => {
-      const token = await SecureStore.getItemAsync('token');
-      const role = await SecureStore.getItemAsync('role');
-      const userId = await SecureStore.getItemAsync('userId');
-      const username = await SecureStore.getItemAsync('username');
+      try {
+        const [token, role, userId, username] = await Promise.all([
+          getItem('token'),
+          getItem('role'),
+          getItem('userId'),
+          getItem('username'),
+        ]);
 
-      if (!token || role !== 'teacher') {
+        if (!token || role !== 'teacher') {
+          router.replace('/(auth)/login');
+          return;
+        }
+
+        await setAuth({
+          token,
+          role,
+          userId: userId ?? '',
+          username: username ?? '',
+        });
+      } catch (err) {
+        console.warn('Unable to load teacher auth context', err);
         router.replace('/(auth)/login');
-        return;
+      } finally {
+        if (isMounted) {
+          setLoading(false);
+        }
       }
-
-      // store into Zustand so all services work correctly
-      await setAuth({
-        token,
-        role,
-        userId: userId ?? '',
-        username: username ?? '',
-      });
-
-      setLoading(false);
     })();
-  }, []);
+
+    return () => {
+      isMounted = false;
+    };
+  }, [router, setAuth]);
 
   if (loading) {
     return (

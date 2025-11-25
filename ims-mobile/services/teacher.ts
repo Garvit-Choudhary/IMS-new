@@ -1,13 +1,13 @@
 // services/teacher.ts
-import * as SecureStore from "expo-secure-store";
 import Constants from "expo-constants";
+import { getItem } from "../utils/storage";
 
 const DEFAULT_API = "http://127.0.0.1:8000";
 export const API_BASE_URL =
   (Constants.manifest?.extra?.API_BASE_URL as string) || DEFAULT_API;
 
 async function getAuthHeader(): Promise<Record<string, string>> {
-  const token = await SecureStore.getItemAsync("token");
+  const token = await getItem("token");
   return token ? { Authorization: `Bearer ${token}` } : {};
 }
 

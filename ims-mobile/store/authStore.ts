@@ -1,6 +1,6 @@
 // store/authStore.ts
 import { create } from "zustand";
-import * as SecureStore from "expo-secure-store";
+import { getItem, saveItem, removeItem } from "../utils/storage";
 
 interface AuthState {
   token: string | null;
@@ -26,28 +26,34 @@ export const useAuthStore = create<AuthState>((set) => ({
   username: null,
 
   setAuth: async ({ token, role, userId, username }) => {
-    await SecureStore.setItemAsync("token", token);
-    await SecureStore.setItemAsync("role", role);
-    await SecureStore.setItemAsync("userId", userId);
-    await SecureStore.setItemAsync("username", username);
+    await Promise.all([
+      saveItem("token", token),
+      saveItem("role", role),
+      saveItem("userId", userId),
+      saveItem("username", username),
+    ]);
 
     set({ token, role, userId, username });
   },
 
   clearAuth: async () => {
-    await SecureStore.deleteItemAsync("token");
-    await SecureStore.deleteItemAsync("role");
-    await SecureStore.deleteItemAsync("userId");
-    await SecureStore.deleteItemAsync("username");
+    await Promise.all([
+      removeItem("token"),
+      removeItem("role"),
+      removeItem("userId"),
+      removeItem("username"),
+    ]);
 
     set({ token: null, role: null, userId: null, username: null });
   },
 
   loadAuth: async () => {
-    const token = await SecureStore.getItemAsync("token");
-    const role = await SecureStore.getItemAsync("role");
-    const userId = await SecureStore.getItemAsync("userId");
-    const username = await SecureStore.getItemAsync("username");
+    const [token, role, userId, username] = await Promise.all([
+      getItem("token"),
+      getItem("role"),
+      getItem("userId"),
+      getItem("username"),
+    ]);
 
     set({
       token: token || null,
